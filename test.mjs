@@ -1,3 +1,4 @@
+import "./humming.test.mjs"
 import assert from 'node:assert/strict'
 import {scale,keys,transpose,mod} from './theory.ts'
 import {analyze} from './analyze.ts'

@@ -1,3 +1,4 @@
+import {humming} from './humming.ts'
 import {keys,mod} from './theory.ts'
 // Krumhansl-Kessler major and minor profiles
 const profiles=[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]]
@@ -6,6 +7,7 @@ function unit(v:number[]){
  return centered.map(x=>x/(Math.hypot(...centered)||1))
 }
 export function analyze(samples:Float32Array,rate:number,solo:boolean){
+ if(solo)return humming(samples,rate)
  // Hann window, radix-2 FFT and interpolated spectral peaks
  const N=2**Math.round(Math.log2(rate*.19)), real=new Float64Array(N),imag=new Float64Array(N)
  const win=real.map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N))
@@ -46,12 +48,7 @@ export function analyze(samples:Float32Array,rate:number,solo:boolean){
   // Reject diffuse noise before normalising quiet tonal frames.
   const energy=peaks.reduce((v,p)=>v+p.b*p.b,0)
   if(top*top<energy*.055)continue
-  let chosen=peaks.filter(p=>p.b>top*.115).slice(0,14)
-  if(solo){
-   const fundamental=chosen.filter(p=>p.hz<1000&&Math.abs(peaks[0].hz/p.hz-Math.round(peaks[0].hz/p.hz))<.04).sort((a,b)=>a.hz-b.hz)[0]
-   if(!fundamental)continue
-   chosen=[fundamental]
-  }
+  const chosen=peaks.filter(p=>p.b>top*.115).slice(0,14)
   frames.push({top,chosen})
  }
  const levels=frames.map(f=>f.top).sort((a,b)=>a-b)
@@ -73,7 +70,7 @@ export function analyze(samples:Float32Array,rate:number,solo:boolean){
   for(const p of chosen){
    const note=p.note-offset,n=mod(Math.round(note))
    // A third harmonic often masquerades as a prominent fifth.
-   const overtone=!solo&&chosen.some(q=>{
+   const overtone=chosen.some(q=>{
     const ratio=p.hz/q.hz
     return q.b>p.b*1.2&&ratio>1.9&&ratio<7.1&&Math.abs(ratio-Math.round(ratio))<.035
    })
@@ -88,7 +85,7 @@ export function analyze(samples:Float32Array,rate:number,solo:boolean){
    if(end)ends[i]+=frame[i]/sum
   }
   if(root>=0&&low<240)bass[root]++
-  if(solo)continue
+
   let best=-1,strength=0
   for(let i=0;i<24;i++){
    const r=i%12,third=frame[mod(r+(i>=12?3:4))],fifth=frame[mod(r+7)]
@@ -118,7 +115,7 @@ export function analyze(samples:Float32Array,rate:number,solo:boolean){
   const support=(chords[index]+arrivals[index]*1.25)/(1+chords.reduce((a,b)=>a+b,0))
   const final=ends[k.root]/Math.max(1,...ends)
   const score=.72*corr-.24*outside+.12*bass[k.root]/Math.max(1,...bass)
-    +.46*support+(prev===index?.18:0)+(solo?.18:.08)*final
+    +.46*support+(prev===index?.18:0)+.08*final
   return {...k,score,corr}
  }).sort((a,b)=>b.score-a.score)
  if(notes.length<3||ranked[0].corr<.28||ranked[0].score<.18)throw Error('No clear key yet. Try a longer section with a few chord changes.')
