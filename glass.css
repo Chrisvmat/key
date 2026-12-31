@@ -1,0 +1,65 @@
+:root{
+ --violet:#8e56ff26;--sky:#457cff12;--surface:83%;--rim:#ffffff0e;--lit:#ac83ff12;
+ --glass:color-mix(in srgb,var(--panel) var(--surface),transparent)
+}
+:root.light{--violet:#9f76ff33;--sky:#559dff25;--rim:#ffffffa8;--lit:#ffffff61}
+:root[data-ambient=vivid]{
+ --violet:#9045ff80;--sky:#2576ff73;--surface:60%;--lit:#ae89ff24;--rim:#e4dcff22
+}
+:root.light[data-ambient=vivid]{--violet:#9156ff66;--sky:#419bff66;--surface:68%;--rim:#ffffffcc;--lit:#ffffff70}
+body:before{
+ content:'';position:fixed;inset:-8%;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 48% 57% at 12% 25%,var(--violet),transparent),
+ radial-gradient(ellipse 48% 60% at 88% 57%,var(--sky),transparent),
+ radial-gradient(ellipse 38% 45% at 34% 100%,var(--violet),transparent);
+ animation:ambientDrift 19s ease-in-out infinite alternate
+}
+@keyframes ambientDrift{to{transform:translate3d(4%,4%,0) scale(1.05)}}
+.brand{color:var(--fg);text-decoration:none;border-radius:12px}
+.brand svg{box-shadow:inset 0 1px 1px #ffffff78,0 3px 18px #9966ff33}
+.brand:focus-visible,.padEnd a:focus-visible{outline:2px solid var(--purple);outline-offset:4px}
+section,.hero,.choices{
+ border-color:color-mix(in srgb,var(--border) 65%,var(--rim));
+ box-shadow:inset 0 1px 0 var(--rim),0 12px 36px #09031e0b
+}
+main section:not(.padStage){
+ background:linear-gradient(135deg,var(--lit),transparent 45%),var(--glass)
+}
+.hero,.padStage{
+ background:radial-gradient(ellipse at 81% 65%,#9558fa38,transparent 61%),linear-gradient(115deg,var(--glass),color-mix(in srgb,var(--hero) 74%,transparent))
+}
+.padStage.airy{background:radial-gradient(ellipse at 82% 60%,#41adff42,transparent 60%),linear-gradient(110deg,var(--glass),var(--lit))}
+.padKeys button:not([aria-pressed=true]),.tones,.step.number,.menu [role=combobox]{
+ background:color-mix(in srgb,var(--soft) 76%,transparent);box-shadow:inset 0 1px 0 var(--rim)
+}
+.padKeys button[aria-pressed=true]:not(.toggle){box-shadow:inset 0 1px 1px #ffffff8a,0 3px 22px #995fff50}
+@supports (backdrop-filter:blur(1px)){
+ header,.choices,.overlay section{background:color-mix(in srgb,var(--panel) 86%,transparent)}
+ .choices,.overlay section{backdrop-filter:blur(22px) saturate(140%)}
+ .overlay{backdrop-filter:blur(6px)}
+ @media(min-width:801px){header{backdrop-filter:blur(18px)}}
+ @media(max-width:800px){
+  nav{background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:blur(20px) saturate(145%)}
+ }
+}
+section:has(.menu [aria-expanded=true]){position:relative;z-index:3}
+.choices{box-shadow:inset 0 1px var(--rim),0 16px 40px #07051d33;animation:unfold .22s cubic-bezier(.17,.83,.32,1.12)}
+@keyframes unfold{from{opacity:0;transform:scale(.89,.78);filter:blur(2px)}}
+.softChange,.now{animation:softIn .25s ease-out}
+@keyframes softIn{from{opacity:.08;transform:translateY(3px);filter:blur(3px)}}
+.swapIcon{display:inline-grid;place-items:center}
+.swapIcon svg{grid-area:1/1;transition:opacity .2s,filter .22s,transform .26s}
+.swapIcon[data-on=true] svg:first-child,.swapIcon[data-on=false] svg:last-child{
+ opacity:0;filter:blur(3px);transform:rotate(-22deg) scale(.6)
+}
+@media(prefers-reduced-motion:no-preference){
+ .toggle span:before,.mode:before{transition:transform .33s cubic-bezier(.25,1.42,.45,1),background-color .22s}
+ .toggle:active span:before,.mode:active:before{scale:1.18 .81}
+ .toggle span:before,.mode:before{transition-property:transform,background-color,scale}
+ .toggle:active span:before,.mode:active:before{transition-duration:.07s}
+ .tones button[aria-pressed=true],.hintSwitch[aria-pressed=true],button[aria-label="Loop playback"][aria-pressed=true]{animation:squash .32s ease-out}
+ @keyframes squash{0%,100%{scale:1}34%{scale:1.09 .84}70%{scale:.96 1.07}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .magnet>svg,.magnet>.swapIcon{translate:var(--mx,0) var(--my,0);transition:translate .18s ease-out}
+}

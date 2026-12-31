@@ -4,6 +4,7 @@ import {Step} from './Controls'
 import {createPads} from './padSound'
 import {audio} from './audio'
 import './pads.css'
+import {magnetic} from './Motion'
 
 const notes='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')
 const title=(n:number)=>notes[n%12]+(n<12?' Major':' Minor')
@@ -54,7 +55,7 @@ export function Pads({p}:{p:Player}){
  <section className={'padStage'+(playing?' flowing':'')+(p.airy?' airy':'')}>
  {ribbons}
  <div className="label">{playing?'Now playing':'Worship pads'}</div>
- <h2 aria-live="polite">{p.key===null?'Choose a key':title(p.key)}</h2>
+ <h2 aria-live="polite"><span key={p.key??-1} className="softChange">{p.key===null?'Choose a key':title(p.key)}</span></h2>
  <div className="line"><div className="tones">
  <button aria-pressed={!p.airy} onClick={()=>p.sound(false)}><Sunset/>Warm</button>
  <button aria-pressed={p.airy} onClick={()=>p.sound(true)}><Wind/>Airy</button></div>
@@ -73,6 +74,6 @@ export function Pads({p}:{p:Player}){
  })}</div></div>)}
  </section>
  <div className="row padEnd"><small>Tap a key to play and sync the piano. Tap again to stop.</small>
- <a href={album} target="_blank" rel="noopener noreferrer">Listen on Spotify <ArrowUpRight/></a></div>
+ <a className="magnet" {...magnetic} href={album} target="_blank" rel="noopener noreferrer">Listen on Spotify <ArrowUpRight/></a></div>
  </>
 }

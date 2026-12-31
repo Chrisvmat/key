@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {Timer,Play,Square} from 'lucide-react'
+import {SwapIcon} from './Motion'
+import {Timer} from 'lucide-react'
 import {audio,startBar} from './audio'
 import {Menu,Tempo} from './Controls'
 
@@ -34,6 +35,6 @@ export function Metronome({bpm,change,sync,running,start,onPlay}:{
  <input aria-label="Tempo slider" type="range" min="30" max="300" value={bpm} onChange={e=>change(+e.target.value)}/>
  <Menu label="Beats per bar" options={['No accent','2 beats','3 beats','4 beats','5 beats','6 beats','7 beats','8 beats']} value={beats-1} change={i=>meter(i+1)}/>
  <button className="accent" aria-label={running?'Stop metronome':'Start metronome'} onClick={()=>{audio();start(!running)}}>
- {running?<><Square/>Stop</>:<><Play/>Start</>}</button></div>
+ <SwapIcon active={running}/>{running?'Stop':'Start'}</button></div>
  </section>
 }

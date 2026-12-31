@@ -1,7 +1,7 @@
 import {KeySlider} from './KeySlider'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Keyboard,Piano,AudioLines,ArrowRightLeft,Waves,Sun,Moon,SlidersHorizontal,Play,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
+import {Keyboard,Piano,AudioLines,ArrowRightLeft,Waves,Sun,Moon,SlidersHorizontal,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
 import {roots,minorRoots,mod,keys,scale} from './theory'
 import {prefs,play,volume,silence,sequence} from './audio'
 import Detect from './Detect'
@@ -10,6 +10,8 @@ import {Menu,Step,Tempo} from './Controls'
 import {Metronome} from './Metronome'
 import './style.css'
 import {Pads,PadStatus,usePads} from './Pads'
+import {SwapIcon,magnetic} from './Motion'
+import './glass.css'
 
 const tabs=['Play','Detect','Transpose','Pads'],icons=[Piano,AudioLines,ArrowRightLeft,Waves]
 let install:any
@@ -30,6 +32,11 @@ function App(){
  const [ready,Q]=useState(false),[update,U]=useState<ServiceWorker>(),[help,J]=useState(false)
  const [oct,O]=useState(4),[voice,V]=useState(localStorage.voice||'Piano'),[sustain,S]=useState(true),[vol,W]=useState(Number(localStorage.kfVolume??.8))
  const [held,A]=useState<number[]>([]),[seq,E]=useState(''),[down,D]=useState(false),[loop,R]=useState(false),[bpm,B]=useState(90),[pat,P]=useState(0)
+ const [vivid,setVivid]=useState(localStorage.ambient==='vivid')
+ useEffect(()=>{
+  document.documentElement.dataset.ambient=vivid?'vivid':'subtle'
+  localStorage.ambient=vivid?'vivid':'subtle'
+ },[vivid])
  const [hints,setHints]=useState(false)
  const [running,start]=useState(false)
  const [sync,align]=useState(0)
@@ -136,9 +143,9 @@ function App(){
  }
  const scaleSteps=[...s.map(t=>[t.n]),[root+12]]
  return <><header><div className="wrap">
- <div className="brand"><AudioLines/>KeyFinder</div>
+ <a className="brand magnet" {...magnetic} href="https://chrisvmat.github.io/" aria-label="KeyFinder · Open Chris’s portfolio"><AudioLines/>KeyFinder</a>
  <nav>{tabs.map((t,i)=>{const Icon=icons[i];return <button key={t} aria-current={i===tab?'page':undefined} onClick={()=>go(i)}><Icon/>{t}</button>})}</nav>
- <div className="actions"><button aria-label="Switch theme" onClick={()=>L(!light)}>{light?<Moon/>:<Sun/>}</button><button aria-label="Settings" onClick={()=>H(true)}><SlidersHorizontal/></button></div>
+ <div className="actions"><button className="magnet" {...magnetic} aria-label="Switch theme" onClick={()=>L(!light)}><SwapIcon active={light} off={Sun} on={Moon}/></button><button className="magnet" {...magnetic} aria-label="Settings" onClick={()=>H(true)}><SlidersHorizontal/></button></div>
  </div></header>
  <main className={hints?"wrap hints":"wrap"}>
  {tab!==3&&<><div className={"hero "+(held.length?"playing":"")}>{wave}<div className="heroText">
@@ -160,12 +167,12 @@ function App(){
  <div className="keyboard">{whites.map(n=>key(n,false))}{blacks.map(n=>key(n,true))}</div>
  <div className="row controls"><div className="line"><small>Octave</small><Step label="octave" value={oct} min={2} max={6} change={n=>{stop();O(n)}}/>
  <button className="toggle" aria-pressed={sustain} onClick={()=>S(!sustain)}><span/>Sustain</button></div>
- <div className="line"><button aria-label="Reverse scale" onClick={()=>{stop();D(!down)}}>{down?<ArrowDown/>:<ArrowUp/>}</button><button className="accent" onClick={()=>run('scale',down?scaleSteps.reverse():scaleSteps,.5)}>{seq==='scale'?<><Square/>Stop</>:<><Play fill="currentColor"/>Play scale</>}</button></div></div>
+ <div className="line"><button aria-label="Reverse scale" onClick={()=>{stop();D(!down)}}><SwapIcon active={down} off={ArrowUp} on={ArrowDown}/></button><button className="accent" onClick={()=>run('scale',down?scaleSteps.reverse():scaleSteps,.5)}><SwapIcon active={seq==='scale'}/><span className="softChange" key={seq==='scale'?1:0}>{seq==='scale'?'Stop':'Play scale'}</span></button></div></div>
  </section>
  <section><div className="row"><h2><Music2/>Chords</h2><button aria-pressed={drone} onClick={()=>{if(drone)droneOff.current?.();else droneOff.current=play([root-12],0,true);G(!drone)}}><Disc3/>{drone?'Stop drone':'Drone'}</button></div>
  <div className="chords">{pads.map((t,i)=><button key={t.n} aria-keyshortcuts={String(i+1)} className={(fingers.current.size?[...fingers.current.values()].some(v=>v.notes.length===3&&v.notes[0]===t.n):held.length===3&&held[0]===t.n)?'hit':''} onClick={()=>strike(t.triad)}><kbd aria-hidden="true">{i+1}</kbd><small>{t.roman}</small>{t.chord}{i===7?' ↑':''}</button>)}</div>
  <div className="row progression"><div className="line"><Menu label="Progression" value={pat} change={i=>{stop();P(i)}} options={[...patterns,[0,1,2,3,4,5,6]].map((a,i)=>i===4?'All chords':a.map(n=>s[n].roman).join(' – '))}/><Tempo label="Progression tempo" value={bpm} change={B}/></div>
- <div className="line"><button aria-label="Loop playback" aria-pressed={loop} onClick={()=>R(!loop)}><Repeat2/></button><button onClick={()=>run('chords',(patterns[pat]||[0,1,2,3,4,5,6]).map(i=>s[i].triad),2)}>{seq==='chords'?<><Square/>Stop</>:<><Play/>Play chords</>}</button></div></div>
+ <div className="line"><button aria-label="Loop playback" aria-pressed={loop} onClick={()=>R(!loop)}><Repeat2/></button><button onClick={()=>run('chords',(patterns[pat]||[0,1,2,3,4,5,6]).map(i=>s[i].triad),2)}><SwapIcon active={seq==='chords'}/><span className="softChange" key={seq==='chords'?1:0}>{seq==='chords'?'Stop':'Play chords'}</span></button></div></div>
  </section>
  </>:tab===1?<Detect choose={choose} beforeCapture={()=>{worship.stop(0);stop();start(false)}}/>:tab===2?<><Transpose id={id} choose={choose}/><Tools bpm={bpm} B={B} id={id} choose={choose}/></>:<Pads p={worship}/>}
  <Metronome bpm={bpm} change={B} sync={sync} running={running} start={start} onPlay={tab===0}/>
@@ -174,6 +181,7 @@ function App(){
  {settings&&<div className="overlay" onClick={()=>H(false)}><section role="dialog" aria-label="Settings" aria-modal="true" onKeyDown={e=>{if(e.key==="Escape")H(false)}} onClick={e=>e.stopPropagation()}><div className="row"><h2>Settings</h2><button autoFocus aria-label="Close" onClick={()=>H(false)}><X/></button></div>
  <p>{ready?'Offline ready · All app files are saved on this device.':'Offline files not verified. Connect and reopen to check.'}</p>
  <div className="line"><button onClick={()=>L(!light)}>{light?'Dark':'Light'} mode</button><button onClick={()=>install?install.prompt():J(true)}><Download/>Install app</button></div>
+ <div className="row"><b>Ambient light</b><button className="toggle" aria-label="Vivid lighting" aria-pressed={vivid} onClick={()=>setVivid(!vivid)}><span/>Vivid</button></div>
  {help&&<p>In Android Chrome, open ⋮ and choose Install or Add to Home screen. If already installed, launch KeyFinder from your apps.</p>}
  <div className="line"><Volume2/>Volume<input aria-label="Master volume" type="range" min="0" max="1" step=".01" value={vol} onChange={e=>{volume(+e.target.value);W(+e.target.value)}}/><output>{Math.round(vol*100)}%</output></div><p>Swipe the notes or tap an arrow to move one semitone. Violet dots mark scale notes. The highlighted key is the tonic. Minor uses the natural minor scale.</p></section></div>}
  </>
