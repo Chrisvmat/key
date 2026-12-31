@@ -24,3 +24,11 @@ console.log('24 scales, 168 triads, transposition, silence and 48 synthetic toni
 import {exercise} from './challenge.mjs'
 assert.deepEqual(exercise(),{hit:48,weak:48,total:48})
 console.log('Fourth/fifth stress tests at two levels passed.')
+
+import {padNotes} from './padSound.ts'
+for(const [i,key] of keys.entries()){
+ const pitches=padNotes(i)
+ assert.equal(pitches[0],36+key.root)
+ assert.deepEqual(new Set(pitches.map(mod)),new Set(scale(key.root,key.min)[0].triad.map(mod)))
+}
+console.log('24 pad voicings passed.')

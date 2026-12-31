@@ -175,3 +175,12 @@ export function startBar(bpm:number,beats:number,phase=0){
   stop:()=>{node.stop();node.disconnect()}
  }
 }
+
+// Continuous voices use the audio clock so tab throttling doesn't interrupt a pad.
+export function padChannel(level:number){
+ const ctx=audio(),out=ctx.createGain()
+ master.gain.setTargetAtTime(prefs.volume,ctx.currentTime,.01)
+ out.gain.value=level
+ out.connect(master)
+ return out
+}

@@ -50,10 +50,18 @@ With Sustain on, scale notes overlap and the last note rings out without adding 
 
 The keyboard button beside the instrument selector toggles shortcut labels, hidden by default. On Play, hold A S D F G H J K for C through the next C. W E T Y U play the five black keys. Multiple keys can sound together. Number keys 1–7 (including the numpad) play the seven triads in the current key. 8 plays the tonic chord an octave higher. Shortcuts pause in input fields, open menus and Settings. Releasing a key or leaving the window releases notes.
 
-The metronome below Chords shares 30–300 BPM with scales, chord playback and Tools → Tap tempo. Tap a number to type, then press Enter or tap outside. Escape cancels. The metronome accents beat one of 2–8 beats per bar, or plays even clicks with No accent. Starting a scale or chord sequence restarts the metronome bar if it is running. The click continues across KeyFinder sections and browser tabs while the browser allows audio. Starting live detection stops the metronome to avoid contaminating the recording. The OS can still interrupt background audio. Octave (2–6) and transposition (−12 to +12) also accept typed values.
+The metronome below Chords shares 30–300 BPM with scales, chord playback and Transpose → Tap tempo. Tap a number to type, then press Enter or tap outside. Escape cancels. The metronome accents beat one of 2–8 beats per bar, or plays even clicks with No accent. Starting a scale or chord sequence restarts the metronome bar if it is running. The click continues across KeyFinder sections and browser tabs while the browser allows audio. Starting live detection stops the metronome to avoid contaminating the recording. The OS can still interrupt background audio. Octave (2–6) and transposition (−12 to +12) also accept typed values.
 
 ### Background playback
 
 Drone, scale and chord playback stay active when changing sections or switching apps while the OS allows audio. Held keys release on focus loss. Starting live detection stops playback to keep clicks and tones out of recordings. A hidden page may be suspended or discarded by the device.
 
 For new audio features, use play() with a duration for one-shots, retain the returned release function for continuous tones and use sequence() for timed or looping patterns. Schedule sound on the audio clock. Reserve browser timers and animation frames for visual updates.
+
+## Worship pads
+
+Tap any of the 12 major or 12 minor keys in Pads to start a continuous stereo pad and set the piano key. The piano may show the equivalent flat name. Changing the piano later leaves the pad playing. Tap the same key again or use Stop pad on any tab. Listening in Detect silences the pad.
+
+Warm and Airy use local Web Audio synthesis. Volume is relative to master volume. Fade sets the next start, sound change, key change or stop from 0 to 15 seconds (0 uses a short click guard). Preferences persist on this device. Pads work offline after caching. The Spotify album link opens separately and requires a connection.
+
+Transpose also contains Find by notes, Bass fretboard and Tap tempo.

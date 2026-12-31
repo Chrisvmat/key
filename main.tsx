@@ -1,7 +1,7 @@
 import {KeySlider} from './KeySlider'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Keyboard,Piano,AudioLines,ArrowRightLeft,Wrench,Sun,Moon,SlidersHorizontal,Play,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
+import {Keyboard,Piano,AudioLines,ArrowRightLeft,Waves,Sun,Moon,SlidersHorizontal,Play,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
 import {roots,minorRoots,mod,keys,scale} from './theory'
 import {prefs,play,volume,silence,sequence} from './audio'
 import Detect from './Detect'
@@ -9,8 +9,9 @@ import {Tools,Transpose} from './Extras'
 import {Menu,Step,Tempo} from './Controls'
 import {Metronome} from './Metronome'
 import './style.css'
+import {Pads,PadStatus,usePads} from './Pads'
 
-const tabs=['Play','Detect','Transpose','Tools'],icons=[Piano,AudioLines,ArrowRightLeft,Wrench]
+const tabs=['Play','Detect','Transpose','Pads'],icons=[Piano,AudioLines,ArrowRightLeft,Waves]
 let install:any
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e})
 window.addEventListener('appinstalled',()=>install=null)
@@ -57,6 +58,7 @@ function App(){
   releaseKeys();stopSequence()
   if(!keep){stopDrone();silence()}
  }
+ const worship=usePads(i=>{stop();K(i);localStorage.keyId=i})
  function go(t:number){releaseKeys();T(t);window.scrollTo(0,0)}
  function choose(i:number){stop();K(i);localStorage.keyId=i;go(0)}
  useEffect(()=>{
@@ -139,11 +141,11 @@ function App(){
  <div className="actions"><button aria-label="Switch theme" onClick={()=>L(!light)}>{light?<Moon/>:<Sun/>}</button><button aria-label="Settings" onClick={()=>H(true)}><SlidersHorizontal/></button></div>
  </div></header>
  <main className={hints?"wrap hints":"wrap"}>
- <div className={"hero "+(held.length?"playing":"")}>{wave}<div className="heroText">
+ {tab!==3&&<><div className={"hero "+(held.length?"playing":"")}>{wave}<div className="heroText">
  <div className="label">Current key</div><div className="now" aria-live="polite" key={id}>{names[root]} <strong>{min?"Minor":"Major"}</strong></div>
  <KeySlider root={root} min={min} change={i=>{stop();K(i);localStorage.keyId=i}}/>
  <button className="relative" onClick={()=>choose(keys.indexOf(relative))}>Relative {min?'major':'minor'} <b>{relative.title}</b><ArrowRightLeft/></button></div>
- </div>
+ </div><PadStatus p={worship}/></>}
  {tab!==0&&(seq||drone)&&<section className="line nowPlaying">
  <Music2/> Playing in {keys[id].title}
  {drone&&<button onClick={stopDrone}><Square/>Stop drone</button>}
@@ -165,7 +167,7 @@ function App(){
  <div className="row progression"><div className="line"><Menu label="Progression" value={pat} change={i=>{stop();P(i)}} options={[...patterns,[0,1,2,3,4,5,6]].map((a,i)=>i===4?'All chords':a.map(n=>s[n].roman).join(' – '))}/><Tempo label="Progression tempo" value={bpm} change={B}/></div>
  <div className="line"><button aria-label="Loop playback" aria-pressed={loop} onClick={()=>R(!loop)}><Repeat2/></button><button onClick={()=>run('chords',(patterns[pat]||[0,1,2,3,4,5,6]).map(i=>s[i].triad),2)}>{seq==='chords'?<><Square/>Stop</>:<><Play/>Play chords</>}</button></div></div>
  </section>
- </>:tab===1?<Detect choose={choose} beforeCapture={()=>{stop();start(false)}}/>:tab===2?<Transpose id={id} choose={choose}/>:<Tools bpm={bpm} B={B} id={id} choose={choose}/>}
+ </>:tab===1?<Detect choose={choose} beforeCapture={()=>{worship.stop(0);stop();start(false)}}/>:tab===2?<><Transpose id={id} choose={choose}/><Tools bpm={bpm} B={B} id={id} choose={choose}/></>:<Pads p={worship}/>}
  <Metronome bpm={bpm} change={B} sync={sync} running={running} start={start} onPlay={tab===0}/>
  <footer>{ready?<><CloudCheck/> Offline ready</>:'Offline storage unverified'}{update&&<button onClick={()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});update.postMessage('upgrade')}}>Restart to update</button>}</footer>
  </main>
