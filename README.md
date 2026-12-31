@@ -43,3 +43,17 @@ The included .github/workflows/pages.yml tests and builds on main. If Pages sett
 - Detector combines tuning-adjusted spectral peaks, pitch classes, bass evidence, stable chord changes, ending notes and major/minor profile correlation. Humming is the default. It tracks stable voice pitches using normalized autocorrelation. With fewer than three notes it reports pitches only. Instruments uses the microphone for mixed music. System audio uses the browser sharing picker where supported. Choose a playing tab and include audio. A display track is required by the picker and disabled immediately. Only audio is processed. Android Chrome users can select a local audio file instead. Rankings are heuristic. Relative keys, strong harmonics, tuning differences, noise, short melodies and key changes can mislead it. The test suite checks synthetic chords, not real-world accuracy.
 - Microphone capture lasts up to 20 seconds. Local files are decoded in browser memory, then up to 60 seconds from the first two channels (with a fallback for opposing phases) are analysed. Use short clips under 32 MB, especially on phones. Browser codec support varies. No audio is saved. Theme, key, voice and last chord text persist locally.
 - Tests run with Node's TypeScript support. Run npm test for scale intervals, chord quality, slash chords, silence and synthetic chord and fourth/fifth stress cases at two volume levels. The production build typechecks and generates the offline cache list.
+
+## Keyboard and metronome
+
+With Sustain on, scale notes overlap and the last note rings out without adding time to loops.
+
+The keyboard button beside the instrument selector toggles shortcut labels, hidden by default. On Play, hold A S D F G H J K for C through the next C. W E T Y U play the five black keys. Multiple keys can sound together. Number keys 1–7 (including the numpad) play the seven triads in the current key. 8 plays the tonic chord an octave higher. Shortcuts pause in input fields, open menus and Settings. Releasing a key or leaving the window releases notes.
+
+The metronome below Chords shares 30–300 BPM with scales, chord playback and Tools → Tap tempo. Tap a number to type, then press Enter or tap outside. Escape cancels. The metronome accents beat one of 2–8 beats per bar, or plays even clicks with No accent. Starting a scale or chord sequence restarts the metronome bar if it is running. The click continues across KeyFinder sections and browser tabs while the browser allows audio. Starting live detection stops the metronome to avoid contaminating the recording. The OS can still interrupt background audio. Octave (2–6) and transposition (−12 to +12) also accept typed values.
+
+### Background playback
+
+Drone, scale and chord playback stay active when changing sections or switching apps while the OS allows audio. Held keys release on focus loss. Starting live detection stops playback to keep clicks and tones out of recordings. A hidden page may be suspended or discarded by the device.
+
+For new audio features, use play() with a duration for one-shots, retain the returned release function for continuous tones and use sequence() for timed or looping patterns. Schedule sound on the audio clock. Reserve browser timers and animation frames for visual updates.

@@ -1,11 +1,13 @@
 import {KeySlider} from './KeySlider'
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Piano,AudioLines,ArrowRightLeft,Wrench,Sun,Moon,SlidersHorizontal,ChevronDown,Play,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
+import {Keyboard,Piano,AudioLines,ArrowRightLeft,Wrench,Sun,Moon,SlidersHorizontal,Play,Square,Volume2,Repeat2,ArrowUp,ArrowDown,Disc3,CloudCheck,Download,X,Music2} from 'lucide-react'
 import {roots,minorRoots,mod,keys,scale} from './theory'
-import {prefs,play,volume,silence} from './audio'
+import {prefs,play,volume,silence,sequence} from './audio'
 import Detect from './Detect'
-import {Tools,Transpose,Step} from './Extras'
+import {Tools,Transpose} from './Extras'
+import {Menu,Step,Tempo} from './Controls'
+import {Metronome} from './Metronome'
 import './style.css'
 
 const tabs=['Play','Detect','Transpose','Tools'],icons=[Piano,AudioLines,ArrowRightLeft,Wrench]
@@ -19,24 +21,49 @@ const wave=<svg className="wave" viewBox="0 0 800 220" preserveAspectRatio="none
  return <path key={i} d={`M0 125 C160 125 164 ${85+a*155} 310 ${100+a*36} S470 ${-95+a*360} 590 ${106+a*39} S735 ${225-a*290} 840 ${45+a*70}`} stroke="url(#ink)" opacity={.28+.38*Math.pow(Math.cos(a*6),6)} fill="none" strokeWidth=".95"/>
  })}</svg>
 const whites=[0,2,4,5,7,9,11,12],blacks=[1,3,6,8,10]
+const letters='AWSEDFTGYHUJK'
+const voices=['Piano','Electric','Organ','Bass']
 const patterns=[[0,4,5,3],[0,3,4,0],[5,3,0,4],[0,5,3,4]]
 function App(){
  const [id,K]=useState(Number(localStorage.keyId)||0),[tab,T]=useState(0),[light,L]=useState(localStorage.theme==='light'),[settings,H]=useState(false)
  const [ready,Q]=useState(false),[update,U]=useState<ServiceWorker>(),[help,J]=useState(false)
  const [oct,O]=useState(4),[voice,V]=useState(localStorage.voice||'Piano'),[sustain,S]=useState(true),[vol,W]=useState(Number(localStorage.kfVolume??.8))
  const [held,A]=useState<number[]>([]),[seq,E]=useState(''),[down,D]=useState(false),[loop,R]=useState(false),[bpm,B]=useState(90),[pat,P]=useState(0)
- const fingers=useRef(new Map<number,{note:number,off:()=>void}>()),timer=useRef(0),repeat=useRef(loop)
+ const [hints,setHints]=useState(false)
+ const [running,start]=useState(false)
+ const [sync,align]=useState(0)
+ const transport=useRef<ReturnType<typeof sequence>|null>(null)
+ useEffect(()=>transport.current?.tempo(bpm),[bpm])
+ useEffect(()=>transport.current?.repeat(loop),[loop])
+ useEffect(()=>transport.current?.pedal(sustain),[sustain])
+ const strikeOff=useRef<null|(()=>void)>(null)
+ const fingers=useRef(new Map<string,{notes:number[],off:()=>void}>()),timer=useRef(0)
  const {root,min}=keys[id],s=scale(root,min),relative=keys[min?mod(root+3):12+mod(root-3)]
+ const pads=[...s,{...s[0],n:root+12,triad:s[0].triad.map(n=>n+12),roman:min?'i ↑':'I ↑'}]
  const names=min?minorRoots:roots
- Object.assign(prefs,{oct,voice,sustain,volume:vol});repeat.current=loop
+ Object.assign(prefs,{oct,voice,sustain,volume:vol})
  const [drone,G]=useState(false), droneOff=useRef<null|(()=>void)>(null)
- function stop(keep=false){window.clearTimeout(timer.current);silence();fingers.current.clear();A([]);E('')
- if(keep&&drone)droneOff.current=play([root-12],0,true)
- else{G(false);droneOff.current=null}}
- function go(t:number){stop();T(t);window.scrollTo(0,0)}
- function choose(i:number){K(i);localStorage.keyId=i;go(0)}
+ function releaseKeys(){
+  if(!fingers.current.size)return
+  fingers.current.forEach(f=>f.off());fingers.current.clear();A([])
+ }
+ function stopSequence(){
+  transport.current?.stop();transport.current=null
+  E('');A([])
+ }
+ function stopDrone(){droneOff.current?.();droneOff.current=null;G(false)}
+ function stop(keep=false){
+  window.clearTimeout(timer.current);strikeOff.current?.();strikeOff.current=null
+  releaseKeys();stopSequence()
+  if(!keep){stopDrone();silence()}
+ }
+ function go(t:number){releaseKeys();T(t);window.scrollTo(0,0)}
+ function choose(i:number){stop();K(i);localStorage.keyId=i;go(0)}
  useEffect(()=>{
-  window.addEventListener('blur',()=>stop())
+  const reset=()=>releaseKeys()
+  const visibility=()=>{if(document.hidden)reset()}
+  window.addEventListener('blur',reset)
+  document.addEventListener('visibilitychange',visibility)
   if('serviceWorker' in navigator&&import.meta.env.PROD){
    navigator.serviceWorker.register('./sw.js').then(reg=>{
     const offer=()=>{if(reg.waiting&&navigator.serviceWorker.controller)U(reg.waiting)}
@@ -49,36 +76,61 @@ function App(){
     })
    }).catch(()=>Q(false))
   }
+  return ()=>{
+   window.removeEventListener('blur',reset)
+   document.removeEventListener('visibilitychange',visibility)
+   transport.current?.stop();silence()
+  }
  },[])
  useEffect(()=>{document.documentElement.className=light?'light':'';localStorage.theme=light?'light':'dark';document.querySelector('meta[name=theme-color]')?.setAttribute('content',light?'#f6f5fa':'#0e0e12')},[light])
- function run(label:string,parts:number[][],ms:number){
-  stop(true);if(seq===label)return
-  E(label);let i=0
-  function tick(){
-   if(i===parts.length){if(repeat.current)i=0;else{E('');A([]);return}}
-   const part=parts[i++];A(part);play(part,ms*.88)
-   timer.current=window.setTimeout(tick,ms)
+ function press(token:string,notes:number[]){
+  if(fingers.current.has(token))return
+  if(!fingers.current.size)stop(true)
+  fingers.current.set(token,{notes,off:play(notes)})
+  A([...fingers.current.values()].flatMap(v=>v.notes))
+ }
+ function release(token:string){
+  const f=fingers.current
+  if(!f.has(token))return
+  f.get(token)?.off();f.delete(token)
+  A([...f.values()].flatMap(v=>v.notes))
+ }
+ useEffect(()=>{
+  function down(e:KeyboardEvent){
+   if(tab!==0||settings||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+   if(document.querySelector('[aria-expanded="true"]')||
+     (e.target instanceof HTMLElement&&(e.target.isContentEditable||e.target.closest('input,textarea,select,[role="dialog"]'))))return
+   const note=/^Key[A-Z]$/.test(e.code)?letters.indexOf(e.code.slice(3)):-1
+   const chord=/^(Digit|Numpad)[1-8]$/.test(e.code)?Number(e.code.slice(-1))-1:-1
+   if(note<0&&chord<0)return
+   e.preventDefault()
+   press(e.code,chord>=0?pads[chord].triad:[note])
   }
-  tick()
+  function up(e:KeyboardEvent){release(e.code)}
+  window.addEventListener('keydown',down);window.addEventListener('keyup',up)
+  return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}
+ })
+ function run(label:string,parts:number[][],beats:number){
+  stop(true);if(seq===label)return
+  E(label)
+  transport.current=sequence(parts,beats,bpm,loop,label==='scale',A,()=>{
+   transport.current=null;E('');A([])
+  },()=>align(x=>x+1))
  }
  function strike(notes:number[]){
-  stop(true);A(notes);play(notes,750);timer.current=window.setTimeout(()=>A([]),750)
+  stop(true);A(notes);strikeOff.current=play(notes,750);timer.current=window.setTimeout(()=>A([]),750)
  }
  function key(n:number,black:boolean){
   const degree=s.find(t=>mod(t.n)===mod(n))
-  const active=held.some(v=>v===n||(seq!==''||!fingers.current.size)&&mod(v)===mod(n))
+  const active=fingers.current.size?[...fingers.current.values()].some(f=>f.notes.some(v=>f.notes.length===1?v===n:mod(v)===mod(n))):held.some(v=>v===n||mod(v)===mod(n))
   const name=degree?.name||names[mod(n)]
-  function release(e:React.PointerEvent){
-   const f=fingers.current;f.get(e.pointerId)?.off();f.delete(e.pointerId);A([...f.values()].map(x=>x.note))
-  }
   return <button key={n} className={'key '+(black?'black ':'')+(degree===s[0]?'tonic ':'')+(active?'on':'')}
-   style={black?{left:(whites.indexOf(n-1)+1)*12.5+'%'}:undefined} aria-label={name+(oct+Math.floor(n/12))}
+   style={black?{left:(whites.indexOf(n-1)+1)*12.5+'%'}:undefined} aria-keyshortcuts={letters[n]} aria-label={name+(oct+Math.floor(n/12))}
    onPointerDown={e=>{
-    if(seq||!fingers.current.size)stop(true)
     e.currentTarget.setPointerCapture(e.pointerId)
-    fingers.current.set(e.pointerId,{note:n,off:play([n])});A([...fingers.current.values()].map(x=>x.note))
-   }} onContextMenu={e=>e.preventDefault()} onLostPointerCapture={release} onClick={e=>{if(!e.detail)strike([n])}}>
-   {degree&&<i/>}{name}</button>
+    press('touch'+e.pointerId,[n])
+   }} onContextMenu={e=>e.preventDefault()} onLostPointerCapture={e=>release('touch'+e.pointerId)} onClick={e=>{if(!e.detail)strike([n])}}>
+   <kbd aria-hidden="true">{letters[n]}</kbd>{degree&&<i/>}{name}</button>
  }
  const scaleSteps=[...s.map(t=>[t.n]),[root+12]]
  return <><header><div className="wrap">
@@ -86,26 +138,35 @@ function App(){
  <nav>{tabs.map((t,i)=>{const Icon=icons[i];return <button key={t} aria-current={i===tab?'page':undefined} onClick={()=>go(i)}><Icon/>{t}</button>})}</nav>
  <div className="actions"><button aria-label="Switch theme" onClick={()=>L(!light)}>{light?<Moon/>:<Sun/>}</button><button aria-label="Settings" onClick={()=>H(true)}><SlidersHorizontal/></button></div>
  </div></header>
- <main className="wrap">
+ <main className={hints?"wrap hints":"wrap"}>
  <div className={"hero "+(held.length?"playing":"")}>{wave}<div className="heroText">
  <div className="label">Current key</div><div className="now" aria-live="polite" key={id}>{names[root]} <strong>{min?"Minor":"Major"}</strong></div>
  <KeySlider root={root} min={min} change={i=>{stop();K(i);localStorage.keyId=i}}/>
  <button className="relative" onClick={()=>choose(keys.indexOf(relative))}>Relative {min?'major':'minor'} <b>{relative.title}</b><ArrowRightLeft/></button></div>
  </div>
+ {tab!==0&&(seq||drone)&&<section className="line nowPlaying">
+ <Music2/> Playing in {keys[id].title}
+ {drone&&<button onClick={stopDrone}><Square/>Stop drone</button>}
+ {seq&&<button onClick={stopSequence}><Square/>Stop {seq}</button>}
+ </section>}
  {tab===0?<><section className="instrument">
  <div className="row"><h2><Piano/>Keyboard</h2><div className="line">
- <select aria-label="Instrument" value={voice} onChange={e=>{stop();V(e.target.value);localStorage.voice=e.target.value}}>{['Piano','Electric','Organ','Bass'].map(v=><option key={v}>{v}</option>)}</select>
+ <button className="hintSwitch" aria-label="Keyboard shortcuts" aria-pressed={hints}
+  title={hints?'Hide keyboard shortcuts':'Show keyboard shortcuts'} onClick={()=>setHints(!hints)}><Keyboard/></button>
+ <Menu label="Instrument" options={voices} value={voices.indexOf(voice)} change={i=>{stop();V(voices[i]);localStorage.voice=voices[i]}}/>
  <div className="line vol"><Volume2/><input aria-label="Volume" type="range" min="0" max="1" step=".01" value={vol} onChange={e=>{volume(+e.target.value);W(+e.target.value)}}/></div></div></div>
  <div className="keyboard">{whites.map(n=>key(n,false))}{blacks.map(n=>key(n,true))}</div>
- <div className="row controls"><div className="line"><small>Octave</small><Step label="octave" value={oct} change={d=>{stop();O(Math.min(6,Math.max(2,oct+d)))}}/>
+ <div className="row controls"><div className="line"><small>Octave</small><Step label="octave" value={oct} min={2} max={6} change={n=>{stop();O(n)}}/>
  <button className="toggle" aria-pressed={sustain} onClick={()=>S(!sustain)}><span/>Sustain</button></div>
- <div className="line"><button aria-label="Reverse scale" onClick={()=>{stop();D(!down)}}>{down?<ArrowDown/>:<ArrowUp/>}</button><button className="accent" onClick={()=>run('scale',down?scaleSteps.reverse():scaleSteps,30000/bpm)}>{seq==='scale'?<><Square/>Stop</>:<><Play fill="currentColor"/>Play scale</>}</button></div></div>
+ <div className="line"><button aria-label="Reverse scale" onClick={()=>{stop();D(!down)}}>{down?<ArrowDown/>:<ArrowUp/>}</button><button className="accent" onClick={()=>run('scale',down?scaleSteps.reverse():scaleSteps,.5)}>{seq==='scale'?<><Square/>Stop</>:<><Play fill="currentColor"/>Play scale</>}</button></div></div>
  </section>
  <section><div className="row"><h2><Music2/>Chords</h2><button aria-pressed={drone} onClick={()=>{if(drone)droneOff.current?.();else droneOff.current=play([root-12],0,true);G(!drone)}}><Disc3/>{drone?'Stop drone':'Drone'}</button></div>
- <div className="chords">{s.map(t=><button key={t.n} className={held[0]===t.n?'hit':''} onClick={()=>strike(t.triad)}><small>{t.roman}</small>{t.chord}</button>)}</div>
- <div className="row progression"><div className="line"><select aria-label="Progression" value={pat} onChange={e=>{stop();P(+e.target.value)}}>{[...patterns,[0,1,2,3,4,5,6]].map((a,i)=><option key={i} value={i}>{i===4?'All chords':a.map(n=>s[n].roman).join(' – ')}</option>)}</select><Step label="tempo" value={bpm+' BPM'} change={n=>{stop();B(Math.max(40,Math.min(220,bpm+n*5)))}}/></div>
- <div className="line"><button aria-label="Loop playback" aria-pressed={loop} onClick={()=>R(!loop)}><Repeat2/></button><button onClick={()=>run('chords',(patterns[pat]||[0,1,2,3,4,5,6]).map(i=>s[i].triad),120000/bpm)}>{seq==='chords'?<><Square/>Stop</>:<><Play/>Play chords</>}</button></div></div>
- </section></>:tab===1?<Detect choose={choose}/>:tab===2?<Transpose id={id} choose={choose}/>:<Tools id={id} choose={choose}/>}
+ <div className="chords">{pads.map((t,i)=><button key={t.n} aria-keyshortcuts={String(i+1)} className={(fingers.current.size?[...fingers.current.values()].some(v=>v.notes.length===3&&v.notes[0]===t.n):held.length===3&&held[0]===t.n)?'hit':''} onClick={()=>strike(t.triad)}><kbd aria-hidden="true">{i+1}</kbd><small>{t.roman}</small>{t.chord}{i===7?' ↑':''}</button>)}</div>
+ <div className="row progression"><div className="line"><Menu label="Progression" value={pat} change={i=>{stop();P(i)}} options={[...patterns,[0,1,2,3,4,5,6]].map((a,i)=>i===4?'All chords':a.map(n=>s[n].roman).join(' – '))}/><Tempo label="Progression tempo" value={bpm} change={B}/></div>
+ <div className="line"><button aria-label="Loop playback" aria-pressed={loop} onClick={()=>R(!loop)}><Repeat2/></button><button onClick={()=>run('chords',(patterns[pat]||[0,1,2,3,4,5,6]).map(i=>s[i].triad),2)}>{seq==='chords'?<><Square/>Stop</>:<><Play/>Play chords</>}</button></div></div>
+ </section>
+ </>:tab===1?<Detect choose={choose} beforeCapture={()=>{stop();start(false)}}/>:tab===2?<Transpose id={id} choose={choose}/>:<Tools bpm={bpm} B={B} id={id} choose={choose}/>}
+ <Metronome bpm={bpm} change={B} sync={sync} running={running} start={start} onPlay={tab===0}/>
  <footer>{ready?<><CloudCheck/> Offline ready</>:'Offline storage unverified'}{update&&<button onClick={()=>{navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});update.postMessage('upgrade')}}>Restart to update</button>}</footer>
  </main>
  {settings&&<div className="overlay" onClick={()=>H(false)}><section role="dialog" aria-label="Settings" aria-modal="true" onKeyDown={e=>{if(e.key==="Escape")H(false)}} onClick={e=>e.stopPropagation()}><div className="row"><h2>Settings</h2><button autoFocus aria-label="Close" onClick={()=>H(false)}><X/></button></div>

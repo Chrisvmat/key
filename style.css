@@ -147,3 +147,72 @@ button:active:not(.key){transform:scale(.96)}
 }
 @media(max-width:370px){.picker button{width:28px}.reel span{font-size:13px}.matches .row{gap:5px}.matches strong{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Performance controls */
+.chords{grid-template-columns:repeat(8,minmax(0,1fr))}
+.chords button{position:relative;padding:0 3px}
+.chords button.hit small{color:#382665}
+button.hintSwitch{border-radius:11px;min-height:36px;width:36px;padding:0;background:transparent;border-color:transparent;color:var(--purple)}
+.hintSwitch:hover{background:var(--tint)}
+.instrument .hintSwitch svg{display:block;width:23px;height:23px}
+@media(max-width:360px){.instrument>.row:first-child .line{gap:3px}.instrument h2{gap:5px}}
+.nowPlaying{padding:14px 18px;font-size:14px}
+.nowPlaying>svg{color:var(--purple)}
+kbd{pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .22s ease,transform .22s ease;font:500 12px Mono,monospace;letter-spacing:.04em}
+.hints kbd{opacity:1;transform:translateY(0)}
+.key kbd{position:absolute;top:9%;color:#666377}
+.key:not(.black){position:relative}
+.key.black{z-index:1}
+.key.black kbd{top:12%;color:#e5deff}
+.chords kbd{position:absolute;top:6px;right:8px;font-size:11px;color:var(--muted)}
+.chords button.hit kbd,.key.tonic kbd,.key.on kbd{color:#39245f}
+@media(max-width:460px){
+
+ .instrument .row:first-child{gap:5px}
+ .key kbd{font-size:10px}
+ .chords kbd{top:4px;right:5px;font-size:10px}
+}
+.menu{position:relative}
+.menu [role=combobox]{border-radius:14px;justify-content:space-between;min-height:42px;gap:12px}
+.menu [role=combobox] svg{width:16px;color:var(--muted);transition:transform .22s}
+.menu [aria-expanded=true] svg{transform:rotate(180deg)}
+.choices{position:absolute;top:calc(100% + 6px);left:0;z-index:4;min-width:max(100%,154px);background:var(--panel);padding:6px;border:1px solid var(--border);box-shadow:0 14px 40px #05031240;border-radius:17px;max-height:min(370px,42vh);overflow:auto;animation:menuIn .19s ease-out;transform-origin:top}
+.menu.above .choices{bottom:calc(100% + 6px);top:auto;transform-origin:bottom}
+.instrument .choices,.metro .choices{left:auto;right:0}
+.choices [role=option]{cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:13px;font-size:14px;padding:10px 12px;min-height:41px;border-radius:11px;transition:background-color .16s}
+.choices [aria-selected=true]{color:var(--purple);background:var(--tint)}
+.choices .aim{outline:1px solid var(--border);outline-offset:-1px}
+.choices [role=option]:hover{background:var(--soft)}
+@keyframes menuIn{from{opacity:0;transform:scale(.95)}}
+.step.number{border-radius:13px;min-height:42px}
+.number label{display:inline-flex;align-items:center;cursor:text;font-size:12px;gap:2px}
+.number input{width:3.6ch;text-align:center;padding:0;border:0;background:none;font-size:16px;height:32px;font-variant-numeric:tabular-nums;appearance:textfield}
+.number input::-webkit-inner-spin-button,.number input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.number input:focus{outline:none;color:var(--purple)}
+.number:focus-within{border-color:var(--purple)}
+.number button{min-height:40px}
+.metroRow{margin-top:20px;gap:16px}
+.metroRow input[type=range]{flex:1;min-width:100px;height:32px}
+.metroRow .accent{min-width:105px;min-height:42px}
+.beats{display:flex;align-items:center;gap:7px}
+.beats i{height:9px;width:9px;border-radius:50%;background:var(--border)}
+.beats i:first-child{background:var(--tint);border:1px solid var(--purple)}
+.beats .pulse,.beats i:first-child.pulse{background:var(--purple);animation:beat .2s ease-out}
+@keyframes beat{from{transform:scale(1.55);box-shadow:0 0 16px var(--purple)}}
+@media(max-width:830px){.chords{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:660px){
+ .metroRow{gap:10px;display:grid;grid-template-columns:1fr 1fr}
+ .metroRow input[type=range]{width:100%;min-width:0}
+ .metroRow .menu button,.metroRow .accent{width:100%}
+ .metro .choices{left:0;right:auto}
+ .beats{gap:4px}.beats i{width:8px;height:8px}
+ .progression .line:first-child{justify-content:space-between}
+ .progression .menu button{padding:0 8px;gap:5px}
+ .number button{padding:0 5px;min-width:29px}
+ .number input{width:3.3ch}
+}
+@media(prefers-reduced-motion:reduce){.choices,.beats .pulse{animation:none}}
+@media(pointer:fine) and (min-width:760px) and (min-height:501px){
+ .keyboard{min-height:222px}
+}
+@media(max-height:500px){.key kbd,.key.black kbd{top:4%;font-size:10px}}

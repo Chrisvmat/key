@@ -1,6 +1,7 @@
+import {Menu} from './Controls'
 import React,{useState,useRef,useEffect} from 'react'
 import {Mic,Upload,Square,Monitor} from 'lucide-react'
-import {audio,play,silence} from './audio'
+import {audio,play} from './audio'
 import {roots,scale,keys,mod} from './theory'
 import type {analyze} from './analyze'
 
@@ -10,12 +11,14 @@ function prepare(ctx:AudioContext){
    .catch(e=>{loaded=undefined;throw e})
 }
 
-export default function Detect({choose}:{choose:(i:number)=>void}){
+export default function Detect({choose,beforeCapture}:{beforeCapture:()=>void,choose:(i:number)=>void}){
  const [mode,S]=useState('Humming'),[status,T]=useState(''),[rec,R]=useState(false),[busy,B]=useState(false),[result,D]=useState<ReturnType<typeof analyze>>()
  const [shift,setShift]=useState(0)
  const [level,M]=useState(0)
+ const modes=['Humming','Instruments','System audio']
  const solo=mode==='Humming',shared=mode==='System audio'
  const supported=typeof navigator.mediaDevices?.getDisplayMedia==='function'
+ const preview=useRef<null|(()=>void)>(null)
  const files=useRef<HTMLInputElement>(null),stop=useRef(()=>{}),alive=useRef(true)
  useEffect(()=>{alive.current=true;return ()=>{alive.current=false;stop.current()}},[])
  function fail(message:string){R(false);T(message);B(false)}
@@ -52,7 +55,8 @@ export default function Detect({choose}:{choose:(i:number)=>void}){
   }catch{fail('Unable to read this recording. Try a short WAV or MP3 file.')}
  }
  async function listen(){
-  silence();D(undefined);M(0);B(true);T(shared?'Choose a tab and enable Share audio.':'Waiting for microphone access…')
+  beforeCapture()
+  D(undefined);M(0);B(true);T(shared?'Choose a tab and enable Share audio.':'Waiting for microphone access…')
   let stream:MediaStream|undefined
   const close=()=>stream?.getTracks().forEach(t=>t.stop())
   stop.current=close
@@ -110,8 +114,8 @@ export default function Detect({choose}:{choose:(i:number)=>void}){
  const top=result?.ranked[0]
  function compare(delta:number){
   if(!result)return
-  silence();setShift(delta)
-  play(top?scale(transpose(top.root,top.min,delta).root,top.min)[0].triad:[mod(result.notes[0]+delta)],1100)
+  preview.current?.();setShift(delta)
+  preview.current=play(top?scale(transpose(top.root,top.min,delta).root,top.min)[0].triad:[mod(result.notes[0]+delta)],1100)
  }
  const noKeys=result&&!result.ranked.length
  return <section><h2>Detect a key</h2>
@@ -119,8 +123,7 @@ export default function Detect({choose}:{choose:(i:number)=>void}){
  shared?supported?'Choose a playing tab and turn on Share tab audio. You can also share system sound if your browser offers it. Only audio is analysed.':
  'This browser cannot share system audio. Use a local audio file here or share a tab from desktop Chrome.':
  'Play a section with several chord changes near the microphone, or choose a recording.'}</p>
- <div className="line"><select aria-label="Analysis mode" disabled={busy} value={mode} onChange={e=>{S(e.target.value);D(undefined);T('')}}>
- <option>Humming</option><option>Instruments</option><option>System audio</option></select>
+ <div className="line"><Menu label="Analysis mode" disabled={busy} options={modes} value={modes.indexOf(mode)} change={i=>{S(modes[i]);D(undefined);T('')}}/>
  {(!shared||supported)&&<button className="accent" disabled={busy&&!rec} onClick={()=>rec?stop.current():listen()}>{rec?<><Square/>Finish</>:shared?<><Monitor/>Share audio</>:<><Mic/>Listen</>}</button>}
  <button disabled={busy} onClick={()=>files.current?.click()}><Upload/>Audio file</button>
  <input hidden type="file" ref={files} accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f)check(f);e.target.value=''}}/></div>
@@ -135,6 +138,6 @@ export default function Detect({choose}:{choose:(i:number)=>void}){
  </button>)}</div>
  </div>}
  <p>{shift?'Adjusted notes':'Notes heard'} · {result.notes.map(i=>roots[mod(i+shift)]).join('  ')}. {noKeys?'Hum a longer phrase with at least three different notes to estimate a key.':'Compare each tonic chord, then open a key on the piano.'}</p>
- <div className="matches">{result.ranked.map(k=>transpose(k.root,k.min)).map((k,i)=><div className="row" key={i}><strong>{i+1}. {k.title}</strong><button onClick={()=>{silence();play(scale(k.root,k.min)[0].triad,1150)}}>Hear</button><button className={i?'':'accent'} onClick={()=>choose(k.root+12*+k.min)}>Open</button></div>)}</div></>}
+ <div className="matches">{result.ranked.map(k=>transpose(k.root,k.min)).map((k,i)=><div className="row" key={i}><strong>{i+1}. {k.title}</strong><button onClick={()=>{preview.current?.();preview.current=play(scale(k.root,k.min)[0].triad,1150)}}>Hear</button><button className={i?'':'accent'} onClick={()=>choose(k.root+12*+k.min)}>Open</button></div>)}</div></>}
  </section>
 }
